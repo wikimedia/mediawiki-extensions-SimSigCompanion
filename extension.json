@@ -4,7 +4,7 @@
 	"url": "https://www.mediawiki.org/wiki/Extension:SimSig_Companion",
 	"description": "This extension is provides companion features for SimSig communities",
 	"descriptionmsg": "simsigcompanion-desc",
-	"version": "0.1.1",
+	"version": "0.2",
 	"license-name": "GPL-3.0-or-later",
 	"type": "specialpage",
 	"manifest_version": 2,
@@ -15,6 +15,14 @@
 		},
 		"MySimSig": {
 			"class": "MediaWiki\\Extension\\SimSigCompanion\\SpecialMySimSig"
+		},
+		"SimSigGameBuilder": {
+			"class": "MediaWiki\\Extension\\SimSigCompanion\\SpecialSimSigGameBuilder",
+			"services": [
+				"ConnectionProvider",
+				"UserIdentityLookup",
+				"UserOptionsLookup"
+			]
 		}
 	},
 
@@ -42,6 +50,10 @@
 		}
 	},
 
+	"DefaultUserOptions": {
+		"simsigcompanion-canhost": 0
+	},
+
 	"ResourceFileModulePaths": {
 		"localBasePath": "resources",
 		"remoteExtPath": "SimSigCompanion/resources"
@@ -59,10 +71,93 @@
 				"CdxTable",
 				"CdxInfoChip"
 			]
+		},
+		"ext.simsigcompanion.gamebuilder": {
+			"class": "MediaWiki\\ResourceLoader\\CodexModule",
+			"localBasePath": "resources/ext.simsigcompanion.gamebuilder",
+			"remoteExtPath": "SimSigCompanion/resources/ext.simsigcompanion.gamebuilder",
+			"codexComponents": [
+				"CdxButton",
+				"CdxIcon",
+				"CdxInfoChip",
+				"CdxMessage",
+				"CdxTab",
+				"CdxTabs",
+				"CdxToggleButton"
+			],
+			"packageFiles": [
+				"init.js",
+				"GameBuilder.vue",
+				"components/PlayerPicker.vue",
+				"components/GuidedBuilder.vue",
+				"components/SuggestedChains.vue",
+				"components/ChainMap.vue",
+				"chains.js",
+				"format.js",
+				"layout.js",
+				{
+					"name": "icons.json",
+					"callback": "MediaWiki\\ResourceLoader\\CodexModule::getIcons",
+					"callbackParam": [
+						"cdxIconAdd",
+						"cdxIconArrowPrevious",
+						"cdxIconUndo"
+					]
+				}
+			],
+			"messages": [
+				"simsiggamebuilder-chain-count",
+				"simsiggamebuilder-chain-label",
+				"simsiggamebuilder-chains-empty",
+				"simsiggamebuilder-chains-heading",
+				"simsiggamebuilder-guided-subtitle",
+				"simsiggamebuilder-guided-title",
+				"simsiggamebuilder-intro",
+				"simsiggamebuilder-map-empty",
+				"simsiggamebuilder-map-heading",
+				"simsiggamebuilder-map-legend-chain",
+				"simsiggamebuilder-map-legend-standalone",
+				"simsiggamebuilder-map-legend-unhostable",
+				"simsiggamebuilder-map-legend-unowned",
+				"simsiggamebuilder-map-toolarge",
+				"simsiggamebuilder-noplayers",
+				"simsiggamebuilder-nosims",
+				"simsiggamebuilder-ownedby",
+				"simsiggamebuilder-owners-none",
+				"simsiggamebuilder-players-heading",
+				"simsiggamebuilder-players-nohost",
+				"simsiggamebuilder-players-nohost-tooltip",
+				"simsiggamebuilder-players-none",
+				"simsiggamebuilder-region-unassigned",
+				"simsiggamebuilder-role-client",
+				"simsiggamebuilder-role-host",
+				"simsiggamebuilder-sims-heading",
+				"simsiggamebuilder-standalone-heading",
+				"simsiggamebuilder-step-build",
+				"simsiggamebuilder-step-build-add",
+				"simsiggamebuilder-step-build-complete",
+				"simsiggamebuilder-step-build-connects",
+				"simsiggamebuilder-step-build-removelast",
+				"simsiggamebuilder-step-build-restart",
+				"simsiggamebuilder-step-build-via",
+				"simsiggamebuilder-step-players",
+				"simsiggamebuilder-step-start",
+				"simsiggamebuilder-step-start-empty",
+				"simsiggamebuilder-tab-guided",
+				"simsiggamebuilder-tab-map",
+				"simsiggamebuilder-tab-suggested",
+				"simsiggamebuilder-unhostable-heading",
+				"simsiggamebuilder-unhostable-help"
+			],
+			"dependencies": [
+				"mediawiki.jqueryMsg",
+				"mediawiki.language"
+			]
 		}
 	},
 
 	"Hooks": {
-		"LoadExtensionSchemaUpdates": "MediaWiki\\Extension\\SimSigCompanion\\Hooks::onLoadExtensionSchemaUpdates"
+		"LoadExtensionSchemaUpdates": "MediaWiki\\Extension\\SimSigCompanion\\Hooks::onLoadExtensionSchemaUpdates",
+		"GetPreferences": "MediaWiki\\Extension\\SimSigCompanion\\Hooks::onGetPreferences"
 	}
 }

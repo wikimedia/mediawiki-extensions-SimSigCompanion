@@ -2,5 +2,42 @@
 	"root": true,
 	"extends": [
 		"wikimedia/server"
+	],
+	"overrides": [
+		{
+			"files": [
+				"resources/**/*.js"
+			],
+			"extends": [
+				"wikimedia/client",
+				"wikimedia/mediawiki"
+			],
+			"env": {
+				"commonjs": true
+			},
+			"rules": {
+				"n/no-missing-require": "off"
+			}
+		},
+		{
+			"files": [
+				"resources/**/*.vue"
+			],
+			"extends": [
+				"wikimedia/client/common",
+				"wikimedia/mediawiki",
+				"wikimedia/vue3/es6"
+			],
+			"env": {
+				"commonjs": true
+			},
+			"rules": {
+				"vue/component-name-in-template-casing": [
+					"error",
+					"kebab-case"
+				],
+				"n/no-missing-require": "off"
+			}
+		}
 	]
 }

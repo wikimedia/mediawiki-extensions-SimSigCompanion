@@ -3,6 +3,7 @@
 namespace MediaWiki\Extension\SimSigCompanion;
 
 use MediaWiki\Installer\DatabaseUpdater;
+use MediaWiki\User\User;
 
 class Hooks {
 
@@ -22,6 +23,22 @@ class Hooks {
 		$updater->addExtensionTable(
 			'simsig_ownership',
 			__DIR__ . '/../sql/simsig_ownership.sql'
+		);
+		$updater->addExtensionTable(
+			'simsig_connections',
+			__DIR__ . '/../sql/simsig_connections.sql'
+		);
+
+		// Detail the game builder needs but plain ownership tracking does not.
+		$updater->addExtensionField(
+			'simsig_sims',
+			'ss_region',
+			__DIR__ . '/../sql/patch-simsig_sims-ss_region.sql'
+		);
+		$updater->addExtensionField(
+			'simsig_sims',
+			'ss_boxes',
+			__DIR__ . '/../sql/patch-simsig_sims-ss_boxes.sql'
 		);
 
 		// Installs that were undertaken pre-the addition of defaults
@@ -43,5 +60,31 @@ class Hooks {
 			'ss_filename',
 			__DIR__ . '/../sql/index-simsig_ss_filename.sql'
 		);
+		$updater->addExtensionIndex(
+			'simsig_connections',
+			'sc_sim_b',
+			__DIR__ . '/../sql/index-simsig_sc_sim_b.sql'
+		);
+	}
+
+	/**
+	 * Let people say whether they are able to host a multiplayer session.
+	 *
+	 * Hosting needs a machine that will accept inbound connections, which not
+	 * everyone has. A chain is only playable if at least one owner of it can
+	 * host, so Special:SimSigGameBuilder needs to know this per player.
+	 *
+	 * @param User $user
+	 * @param array &$preferences
+	 *
+	 * @return void
+	 */
+	public static function onGetPreferences( User $user, array &$preferences ) {
+		$preferences['simsigcompanion-canhost'] = [
+			'type' => 'toggle',
+			'label-message' => 'simsigcompanion-prefs-canhost',
+			'help-message' => 'simsigcompanion-prefs-canhost-help',
+			'section' => 'misc/simsigcompanion',
+		];
 	}
 }
