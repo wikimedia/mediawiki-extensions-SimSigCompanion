@@ -50,6 +50,14 @@
 		}
 	},
 
+	"LogTypes": [
+		"simsig"
+	],
+
+	"LogActionsHandlers": {
+		"simsig/*": "MediaWiki\\Logging\\LogFormatter"
+	},
+
 	"DefaultUserOptions": {
 		"simsigcompanion-canhost": 0
 	},

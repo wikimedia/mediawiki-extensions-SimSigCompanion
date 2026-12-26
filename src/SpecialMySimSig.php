@@ -3,6 +3,7 @@
 namespace MediaWiki\Extension\SimSigCompanion;
 
 use MediaWiki\Html\TemplateParser;
+use MediaWiki\Logging\ManualLogEntry;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Request\WebRequest;
@@ -149,15 +150,24 @@ class SpecialMySimSig extends SpecialPage {
 		if ( $userId === 0 ) {
 			$this->getOutput()->showErrorPage(
 				'mysimsig-error-notloggedin-title', 'mysimsig-error-notloggedin-text' );
+			return;
 		}
 
 		// Get all sims
 		$sims = $dbw->newSelectQueryBuilder()
 			->table( 'simsig_sims' )
-			->fields( [ 'ss_id' ] )
+			->fields( [ 'ss_id', 'ss_filename', 'ss_name', 'ss_free' ] )
 			->where( [ 'ss_sim' => true ] )
+			->orderBy( 'ss_name' )
 			->caller( __METHOD__ )
 			->fetchResultSet();
+
+		$previouslyOwned = $dbw->newSelectQueryBuilder()
+			->select( 'ss_sim_id' )
+			->from( 'simsig_ownership' )
+			->where( [ 'ss_owner_id' => $userId ] )
+			->caller( __METHOD__ )
+			->fetchFieldValues();
 
 		// Delete existing ownership records for this user
 		$dbw->newDeleteQueryBuilder()
@@ -168,9 +178,23 @@ class SpecialMySimSig extends SpecialPage {
 
 		// Insert new ownership records based on checked boxes
 		$toInsert = [];
+		$added = [];
+		$removed = [];
 		foreach ( $sims as $sim ) {
 			$simId = $sim->ss_id;
-			if ( $request->getBool( 'owned_' . $simId ) ) {
+			$isOwned = $request->getBool( 'owned_' . $simId );
+			$wasOwned = in_array( $simId, $previouslyOwned );
+
+			// Free simulations are never submitted, so they have no changes to log.
+			if ( !$sim->ss_free && $isOwned !== $wasOwned ) {
+				if ( $isOwned ) {
+					$added[$sim->ss_filename] = $sim->ss_name;
+				} else {
+					$removed[$sim->ss_filename] = $sim->ss_name;
+				}
+			}
+
+			if ( $isOwned ) {
 				$toInsert[] = [
 					'ss_owner_id' => $userId,
 					'ss_sim_id' => $simId
@@ -186,6 +210,44 @@ class SpecialMySimSig extends SpecialPage {
 			);
 		}
 
+		$this->logChanges( $user, $added, $removed );
+
 		$this->getOutput()->msg( 'mysimsig-updated' );
+	}
+
+	/**
+	 * Record a change of ownership on Special:Log.
+	 *
+	 * The log shows the names. The filenames are kept alongside them so that a
+	 * simulation can still be identified after it has been renamed.
+	 *
+	 * @param User $user
+	 * @param string[] $added Names of simulations now owned, keyed by filename.
+	 * @param string[] $removed Names of simulations no longer owned, keyed by filename.
+	 *
+	 * @return void
+	 */
+	private function logChanges( User $user, array $added, array $removed ) {
+		if ( !$added && !$removed ) {
+			return;
+		}
+
+		if ( !$removed ) {
+			$action = 'add';
+			$parameters = [ '4:list:added' => $added ];
+		} elseif ( !$added ) {
+			$action = 'remove';
+			$parameters = [ '4:list:removed' => $removed ];
+		} else {
+			$action = 'change';
+			$parameters = [ '4:list:added' => $added, '5:list:removed' => $removed ];
+		}
+
+		$logEntry = new ManualLogEntry( 'simsig', $action );
+		$logEntry->setPerformer( $user );
+		$logEntry->setTarget( $this->getPageTitle() );
+		$logEntry->setParameters( $parameters );
+		$logid = $logEntry->insert();
+		$logEntry->publish( $logid );
 	}
 }
