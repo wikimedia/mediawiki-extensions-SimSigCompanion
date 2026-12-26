@@ -20,8 +20,7 @@ use Wikimedia\Rdbms\IConnectionProvider;
  */
 class SpecialSimSigGameBuilder extends SpecialPage {
 
-	/** Above this many simulations the network map is skipped, see ChainMap.vue. */
-	private const MAP_SIM_LIMIT = 400;
+	use SimLinksTrait;
 
 	private IConnectionProvider $dbProvider;
 	private UserIdentityLookup $userIdentityLookup;
@@ -66,9 +65,8 @@ class SpecialSimSigGameBuilder extends SpecialPage {
 
 		$output->addJsConfigVars( 'wgSimSigGameBuilder', [
 			'sims' => $sims,
-			'connections' => $this->getConnections(),
+			'connections' => $this->getSimLinks( $this->dbProvider->getReplicaDatabase() ),
 			'players' => $this->getPlayers( $freeSimIds ),
-			'mapSimLimit' => self::MAP_SIM_LIMIT,
 		] );
 
 		$output->addModules( 'ext.simsigcompanion.gamebuilder' );
@@ -96,7 +94,7 @@ class SpecialSimSigGameBuilder extends SpecialPage {
 		$dbr = $this->dbProvider->getReplicaDatabase();
 
 		$res = $dbr->newSelectQueryBuilder()
-			->select( [ 'ss_id', 'ss_name', 'ss_region', 'ss_boxes', 'ss_free' ] )
+			->select( [ 'ss_id', 'ss_filename', 'ss_name', 'ss_region', 'ss_boxes', 'ss_free' ] )
 			->from( 'simsig_sims' )
 			->where( [ 'ss_sim' => 1 ] )
 			->orderBy( 'ss_name' )
@@ -107,6 +105,7 @@ class SpecialSimSigGameBuilder extends SpecialPage {
 		foreach ( $res as $row ) {
 			$sims[] = [
 				'id' => (int)$row->ss_id,
+				'file' => $row->ss_filename,
 				'name' => $row->ss_name,
 				'region' => (string)( $row->ss_region ?? '' ),
 				'boxes' => (int)$row->ss_boxes,
@@ -115,28 +114,6 @@ class SpecialSimSigGameBuilder extends SpecialPage {
 		}
 
 		return $sims;
-	}
-
-	/**
-	 * Links between adjacent simulations, as pairs of simulation IDs.
-	 *
-	 * @return array[]
-	 */
-	private function getConnections(): array {
-		$dbr = $this->dbProvider->getReplicaDatabase();
-
-		$res = $dbr->newSelectQueryBuilder()
-			->select( [ 'sc_sim_a', 'sc_sim_b' ] )
-			->from( 'simsig_connections' )
-			->caller( __METHOD__ )
-			->fetchResultSet();
-
-		$connections = [];
-		foreach ( $res as $row ) {
-			$connections[] = [ (int)$row->sc_sim_a, (int)$row->sc_sim_b ];
-		}
-
-		return $connections;
 	}
 
 	/**

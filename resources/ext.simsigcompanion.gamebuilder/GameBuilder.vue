@@ -40,14 +40,15 @@
 					<suggested-chains
 						:sims="sims"
 						:sims-by-id="simsById"
-						:chains="chains"
+						:suggestions="suggestions"
+						:chain-limit="simLimit"
+						:player-count="selectedIds.length"
 						:standalone="standalone"
 						:unhostable="unhostable"
 						:owned-ids="ownedIds"
 						:owners-by-sim="ownersBySim"
 						:chain-index="chainIndexBySim"
-						:chain-colours="chainColours"
-						:has-players="selectedIds.length > 0"
+						:colour-by-sim="colourBySim"
 					></suggested-chains>
 				</cdx-tab>
 
@@ -56,15 +57,12 @@
 					:label="$i18n( 'simsiggamebuilder-tab-map' ).text()"
 				>
 					<chain-map
-						:active="activeTab === 'map'"
 						:sims="sims"
 						:connections="connections"
-						:owned-ids="ownedIds"
-						:hostable-ids="hostableIds"
+						:owners-by-sim="ownersBySim"
 						:unhostable="unhostable"
 						:chain-index="chainIndexBySim"
-						:chain-colours="chainColours"
-						:map-sim-limit="mapSimLimit"
+						:colour-by-sim="colourBySim"
 					></chain-map>
 				</cdx-tab>
 			</cdx-tabs>
@@ -75,21 +73,23 @@
 <script>
 const { computed, defineComponent, ref } = require( 'vue' );
 const { CdxMessage, CdxTab, CdxTabs } = require( './codex.js' );
-const { computeChains, resolveOwnership } = require( './chains.js' );
+const { chainLimit, computeChains, resolveOwnership, suggestChains } = require( './chains.js' );
 const PlayerPicker = require( './components/PlayerPicker.vue' );
 const GuidedBuilder = require( './components/GuidedBuilder.vue' );
 const SuggestedChains = require( './components/SuggestedChains.vue' );
 const ChainMap = require( './components/ChainMap.vue' );
 
 /**
- * Chain identity colours.
+ * Region colours, for simulations that are part of a chain.
  *
- * These encode which chain a simulation belongs to, in the same way a series
+ * These encode which region a simulation belongs to, in the same way a series
  * colour does on a chart, so they are deliberately distinct hues rather than
  * Codex theme tokens. They are mid-tone enough to stay legible on both light
  * and dark backgrounds.
  */
-const CHAIN_COLOURS = [ '#d4602f', '#3f7fd0', '#2f9d58', '#b07d1e', '#8a54a8', '#12907a' ];
+const REGION_COLOURS = [
+	'#d4602f', '#3f7fd0', '#2f9d58', '#b07d1e', '#8a54a8', '#12907a', '#b8447c', '#6d7787'
+];
 
 module.exports = exports = defineComponent( {
 	name: 'GameBuilder',
@@ -109,7 +109,6 @@ module.exports = exports = defineComponent( {
 		const sims = config.sims || [];
 		const connections = config.connections || [];
 		const players = config.players || [];
-		const mapSimLimit = config.mapSimLimit || 400;
 
 		const simsById = {};
 		sims.forEach( ( sim ) => {
@@ -151,6 +150,22 @@ module.exports = exports = defineComponent( {
 			() => computeChains( hostableIds.value, connections, simsById )
 		);
 		const chains = computed( () => grouped.value.chains );
+
+		const simLimit = computed( () => chainLimit( selectedIds.value.length ) );
+		const suggestions = computed(
+			() => suggestChains( hostableIds.value, connections, simsById, simLimit.value )
+		);
+
+		// Fixed per region, so colours do not move around as players are picked.
+		const regions = [ ...new Set( sims.map( ( sim ) => sim.region ) ) ]
+			.filter( Boolean )
+			.sort();
+		regions.push( '' );
+		const colourBySim = {};
+		sims.forEach( ( sim ) => {
+			colourBySim[ sim.id ] =
+				REGION_COLOURS[ regions.indexOf( sim.region ) % REGION_COLOURS.length ];
+		} );
 		const standalone = computed( () => grouped.value.standalone.slice().sort( byName ) );
 
 		const chainIndexBySim = computed( () => {
@@ -187,18 +202,18 @@ module.exports = exports = defineComponent( {
 			connections,
 			players,
 			simsById,
-			mapSimLimit,
 			selectedIds,
 			activeTab,
 			togglePlayer,
 			ownedIds,
 			hostableIds,
 			unhostable,
-			chains,
+			simLimit,
+			suggestions,
 			standalone,
 			chainIndexBySim,
 			ownersBySim,
-			chainColours: CHAIN_COLOURS
+			colourBySim
 		};
 	}
 } );

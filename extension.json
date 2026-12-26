@@ -94,7 +94,6 @@
 				"components/ChainMap.vue",
 				"chains.js",
 				"format.js",
-				"layout.js",
 				{
 					"name": "icons.json",
 					"callback": "MediaWiki\\ResourceLoader\\CodexModule::getIcons",
@@ -110,6 +109,7 @@
 				"simsiggamebuilder-chain-label",
 				"simsiggamebuilder-chains-empty",
 				"simsiggamebuilder-chains-heading",
+				"simsiggamebuilder-chains-help",
 				"simsiggamebuilder-guided-subtitle",
 				"simsiggamebuilder-guided-title",
 				"simsiggamebuilder-intro",
@@ -119,7 +119,7 @@
 				"simsiggamebuilder-map-legend-standalone",
 				"simsiggamebuilder-map-legend-unhostable",
 				"simsiggamebuilder-map-legend-unowned",
-				"simsiggamebuilder-map-toolarge",
+				"simsiggamebuilder-map-overview",
 				"simsiggamebuilder-noplayers",
 				"simsiggamebuilder-nosims",
 				"simsiggamebuilder-ownedby",
@@ -150,8 +150,84 @@
 				"simsiggamebuilder-unhostable-help"
 			],
 			"dependencies": [
+				"ext.simsigcompanion.map",
 				"mediawiki.jqueryMsg",
 				"mediawiki.language"
+			]
+		},
+		"ext.simsigcompanion.map": {
+			"class": "MediaWiki\\ResourceLoader\\CodexModule",
+			"localBasePath": "resources/ext.simsigcompanion.map",
+			"remoteExtPath": "SimSigCompanion/resources/ext.simsigcompanion.map",
+			"codexComponents": [
+				"CdxButton",
+				"CdxIcon",
+				"CdxMessage",
+				"CdxTextInput"
+			],
+			"packageFiles": [
+				"index.js",
+				"SimMap.vue",
+				"graph.js",
+				"map-layout.json",
+				{
+					"name": "icons.json",
+					"callback": "MediaWiki\\ResourceLoader\\CodexModule::getIcons",
+					"callbackParam": [
+						"cdxIconAdd",
+						"cdxIconSubtract"
+					]
+				}
+			],
+			"messages": [
+				"simsigmap-clear",
+				"simsigmap-connects",
+				"simsigmap-empty",
+				"simsigmap-find",
+				"simsigmap-hint",
+				"simsigmap-label",
+				"simsigmap-noconnections",
+				"simsigmap-nodelabel",
+				"simsigmap-whole",
+				"simsigmap-zoomin",
+				"simsigmap-zoomout"
+			],
+			"dependencies": [
+				"mediawiki.jqueryMsg",
+				"mediawiki.language"
+			]
+		},
+		"ext.simsigcompanion.mysimsig": {
+			"class": "MediaWiki\\ResourceLoader\\CodexModule",
+			"localBasePath": "resources/ext.simsigcompanion.mysimsig",
+			"remoteExtPath": "SimSigCompanion/resources/ext.simsigcompanion.mysimsig",
+			"codexComponents": [
+				"CdxButton",
+				"CdxToggleButtonGroup",
+				"CdxToggleSwitch"
+			],
+			"packageFiles": [
+				"init.js",
+				"MySimSigMap.vue"
+			],
+			"messages": [
+				"mysimsig-map-count",
+				"mysimsig-map-free",
+				"mysimsig-map-help",
+				"mysimsig-map-marking",
+				"mysimsig-map-markowned",
+				"mysimsig-map-markunowned",
+				"mysimsig-map-owned",
+				"mysimsig-map-suggestion-links",
+				"mysimsig-map-suggestions",
+				"mysimsig-map-unowned",
+				"mysimsig-view-label",
+				"mysimsig-view-list",
+				"mysimsig-view-map"
+			],
+			"dependencies": [
+				"ext.simsigcompanion.map",
+				"mediawiki.jqueryMsg"
 			]
 		}
 	},

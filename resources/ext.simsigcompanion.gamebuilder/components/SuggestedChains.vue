@@ -32,56 +32,67 @@
 
 		<div class="ext-simsig-suggested__chains">
 			<h3 class="ext-simsig-suggested__heading">
-				{{ $i18n( 'simsiggamebuilder-chains-heading', chains.length ).text() }}
+				{{ $i18n( 'simsiggamebuilder-chains-heading', suggestions.length ).text() }}
 			</h3>
 
 			<cdx-message
-				v-if="!hasPlayers"
+				v-if="!playerCount"
 				type="notice"
 				:inline="true">
 				{{ $i18n( 'simsiggamebuilder-players-none' ).text() }}
 			</cdx-message>
 
-			<cdx-message v-else-if="!chains.length" type="notice">
+			<cdx-message v-else-if="!suggestions.length" type="notice">
 				{{ $i18n( 'simsiggamebuilder-chains-empty' ).text() }}
 			</cdx-message>
 
-			<div
-				v-for="card in chainCards"
-				:key="card.label"
-				class="ext-simsig-chaincard"
-			>
-				<div
-					class="ext-simsig-chaincard__head"
-					:style="{ borderInlineStartColor: card.colour }"
-				>
-					<span
-						class="ext-simsig-chaincard__label"
-						:style="{ color: card.colour }"
-					>{{ card.label }}</span>
-					<span class="ext-simsig-chaincard__count">{{ card.count }}</span>
-				</div>
+			<p v-else class="ext-simsig-suggested__help">
+				{{ $i18n( 'simsiggamebuilder-chains-help', chainLimit, playerCount ).text() }}
+			</p>
 
-				<ol class="ext-simsig-chaincard__body">
-					<li class="ext-simsig-chaincard__row">
-						<span
-							class="ext-simsig-badge ext-simsig-badge--host"
-							:style="{ backgroundColor: card.colour }"
-						>{{ $i18n( 'simsiggamebuilder-role-host' ).text() }}</span>
-						<span class="ext-simsig-chaincard__name">{{ card.hostName }}</span>
-					</li>
-					<li
-						v-for="client in card.clients"
-						:key="client"
-						class="ext-simsig-chaincard__row ext-simsig-chaincard__row--client"
+			<template v-for="group in cardGroups" :key="group.key">
+				<h4 class="ext-simsig-suggested__subheading">
+					{{ group.name }}
+				</h4>
+				<div class="ext-simsig-suggested__cards">
+					<div
+						v-for="card in group.cards"
+						:key="card.label"
+						class="ext-simsig-chaincard"
 					>
-						<span
-							class="ext-simsig-badge ext-simsig-badge--client"
-						>{{ $i18n( 'simsiggamebuilder-role-client' ).text() }}</span>
-						<span class="ext-simsig-chaincard__name">{{ client }}</span>
-					</li>
-				</ol>
-			</div>
+						<div
+							class="ext-simsig-chaincard__head"
+							:style="{ borderInlineStartColor: card.colour }"
+						>
+							<span
+								class="ext-simsig-chaincard__label"
+								:style="{ color: card.colour }"
+							>{{ card.label }}</span>
+							<span class="ext-simsig-chaincard__count">{{ card.count }}</span>
+						</div>
+
+						<ol class="ext-simsig-chaincard__body">
+							<li class="ext-simsig-chaincard__row">
+								<span
+									class="ext-simsig-badge ext-simsig-badge--host"
+									:style="{ backgroundColor: card.colour }"
+								>{{ $i18n( 'simsiggamebuilder-role-host' ).text() }}</span>
+								<span class="ext-simsig-chaincard__name">{{ card.hostName }}</span>
+							</li>
+							<li
+								v-for="client in card.clients"
+								:key="client"
+								class="ext-simsig-chaincard__row ext-simsig-chaincard__row--client"
+							>
+								<span
+									class="ext-simsig-badge ext-simsig-badge--client"
+								>{{ $i18n( 'simsiggamebuilder-role-client' ).text() }}</span>
+								<span class="ext-simsig-chaincard__name">{{ client }}</span>
+							</li>
+						</ol>
+					</div>
+				</div>
+			</template>
 
 			<template v-if="standaloneNames.length">
 				<h4 class="ext-simsig-suggested__subheading">
@@ -141,8 +152,17 @@ module.exports = exports = defineComponent( {
 			type: Object,
 			required: true
 		},
-		chains: {
+		/** From suggestChains(). */
+		suggestions: {
 			type: Array,
+			required: true
+		},
+		chainLimit: {
+			type: Number,
+			required: true
+		},
+		playerCount: {
+			type: Number,
 			required: true
 		},
 		standalone: {
@@ -165,12 +185,8 @@ module.exports = exports = defineComponent( {
 			type: Object,
 			required: true
 		},
-		chainColours: {
-			type: Array,
-			required: true
-		},
-		hasPlayers: {
-			type: Boolean,
+		colourBySim: {
+			type: Object,
 			required: true
 		}
 	},
@@ -178,13 +194,32 @@ module.exports = exports = defineComponent( {
 	setup( props ) {
 		const nameOf = ( simId ) => props.simsById[ simId ].name;
 
-		const chainCards = computed( () => props.chains.map( ( chain, index ) => ( {
-			colour: props.chainColours[ index % props.chainColours.length ],
-			label: mw.msg( 'simsiggamebuilder-chain-label', index + 1 ),
-			count: mw.msg( 'simsiggamebuilder-chain-count', chain.members.length ),
-			hostName: nameOf( chain.host ),
-			clients: chain.clients.map( nameOf )
-		} ) ) );
+		const regionName = ( region ) => region || mw.msg( 'simsiggamebuilder-region-unassigned' );
+
+		// Suggestions arrive sorted by region, so each new region starts a group.
+		const cardGroups = computed( () => {
+			const groups = [];
+
+			props.suggestions.forEach( ( chain, index ) => {
+				let group = groups[ groups.length - 1 ];
+				if ( !group || group.key !== chain.region ) {
+					group = { key: chain.region, name: regionName( chain.region ), cards: [] };
+					groups.push( group );
+				}
+
+				group.cards.push( {
+					colour: props.colourBySim[
+						chain.members.find( ( id ) => props.simsById[ id ].region === chain.region )
+					],
+					label: mw.msg( 'simsiggamebuilder-chain-label', index + 1 ),
+					count: mw.msg( 'simsiggamebuilder-chain-count', chain.members.length ),
+					hostName: nameOf( chain.host ),
+					clients: chain.clients.map( nameOf )
+				} );
+			} );
+
+			return groups;
+		} );
 
 		const standaloneNames = computed( () => props.standalone.map( nameOf ) );
 		const unhostableNames = computed( () => props.unhostable.map( nameOf ) );
@@ -217,11 +252,7 @@ module.exports = exports = defineComponent( {
 					name: sim.name,
 					state: state,
 					owners: owned.has( sim.id ) ? formatOwners( props.ownersBySim[ sim.id ] ) : '',
-					colour: inChain ?
-						props.chainColours[
-							props.chainIndex[ sim.id ] % props.chainColours.length
-						] :
-						null
+					colour: inChain ? props.colourBySim[ sim.id ] : null
 				} );
 			} );
 
@@ -231,7 +262,7 @@ module.exports = exports = defineComponent( {
 
 					return {
 						key: key || '\u0000unassigned',
-						name: key || mw.msg( 'simsiggamebuilder-region-unassigned' ),
+						name: regionName( key ),
 						hasRegion: key !== '',
 						sims: sims
 					};
@@ -246,7 +277,7 @@ module.exports = exports = defineComponent( {
 				} );
 		} );
 
-		return { chainCards, standaloneNames, unhostableNames, regions };
+		return { cardGroups, standaloneNames, unhostableNames, regions };
 	}
 } );
 </script>
@@ -295,6 +326,13 @@ module.exports = exports = defineComponent( {
 		margin: 0 0 @spacing-50;
 		color: @color-subtle;
 		font-size: @font-size-small;
+	}
+
+	&__cards {
+		display: grid;
+		grid-template-columns: repeat( auto-fill, minmax( 15em, 1fr ) );
+		grid-gap: @spacing-75;
+		align-items: start;
 	}
 
 	&__region {
@@ -355,7 +393,6 @@ module.exports = exports = defineComponent( {
 	border: @border-base;
 	border-radius: @border-radius-base;
 	overflow: hidden;
-	margin-bottom: @spacing-75;
 
 	&__head {
 		display: flex;

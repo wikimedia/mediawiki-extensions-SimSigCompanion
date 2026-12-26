@@ -1,8 +1,11 @@
 {
 	"name": "BoilerPlate",
 	"private": true,
+	"engines": {
+		"node": ">=20"
+	},
 	"scripts": {
-		"test": "grunt test"
+		"test": "grunt test && node --test tests/node/*.test.js"
 	},
 	"devDependencies": {
 		"eslint-config-wikimedia": "0.32.6",

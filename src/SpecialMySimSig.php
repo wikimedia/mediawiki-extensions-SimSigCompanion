@@ -11,6 +11,8 @@ use MediaWiki\User\User;
 
 class SpecialMySimSig extends SpecialPage {
 
+	use SimLinksTrait;
+
 	private TemplateParser $templateParser;
 
 	/** @inheritDoc */
@@ -74,12 +76,19 @@ class SpecialMySimSig extends SpecialPage {
 			->caller( __METHOD__ )->fetchResultSet();
 
 		$simOwnershipData = [];
+		$mapSims = [];
 		foreach ( $data as $row ) {
 			$simOwnershipData[$row->ss_id] = [
 				'simId' => $row->ss_id,
 				'simName' => $row->ss_name,
 				'simFree' => (bool)$row->ss_free,
 				'simOwned' => false,
+			];
+			$mapSims[] = [
+				'id' => (int)$row->ss_id,
+				'file' => $row->ss_filename,
+				'name' => $row->ss_name,
+				'free' => (bool)$row->ss_free,
 			];
 		}
 
@@ -113,6 +122,14 @@ class SpecialMySimSig extends SpecialPage {
 			$myssdata,
 		);
 		$output->addHTML( $spTemplate );
+
+		if ( $mapSims ) {
+			$output->addJsConfigVars( 'wgMySimSigMap', [
+				'sims' => $mapSims,
+				'connections' => $this->getSimLinks( $dbr ),
+			] );
+			$output->addModules( 'ext.simsigcompanion.mysimsig' );
+		}
 	}
 
 	/**
