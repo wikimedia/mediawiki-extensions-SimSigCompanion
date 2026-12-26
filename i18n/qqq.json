@@ -95,5 +95,10 @@
 	"simsiggamebuilder-map-legend-chain": "Diagram legend entry for a simulation that is part of a suggested chain.",
 	"simsiggamebuilder-map-legend-standalone": "Diagram legend entry for a simulation that is owned and hostable but has no connected neighbour.",
 	"simsiggamebuilder-map-legend-unhostable": "Diagram legend entry for a simulation that is owned but which nobody selected can host.",
-	"simsiggamebuilder-map-legend-unowned": "Diagram legend entry for a simulation that none of the selected players own."
+	"simsiggamebuilder-map-legend-unowned": "Diagram legend entry for a simulation that none of the selected players own.",
+	"log-name-simsig": "Name of the log of changes to simulation ownership, on [[Special:Log]].",
+	"log-description-simsig": "Shown at the top of the log on [[Special:Log]].",
+	"logentry-simsig-add": "{{logentry}}\n\nParameters:\n* $1 - link to the user who made the change\n* $2 - username, for GENDER\n* $3 - link to [[Special:MySimSig]] (unused)\n* $4 - list of simulations added",
+	"logentry-simsig-remove": "{{logentry}}\n\nParameters:\n* $1 - link to the user who made the change\n* $2 - username, for GENDER\n* $3 - link to [[Special:MySimSig]] (unused)\n* $4 - list of simulations removed",
+	"logentry-simsig-change": "{{logentry}}\n\nParameters:\n* $1 - link to the user who made the change\n* $2 - username, for GENDER\n* $3 - link to [[Special:MySimSig]] (unused)\n* $4 - list of simulations added\n* $5 - list of simulations removed"
 }

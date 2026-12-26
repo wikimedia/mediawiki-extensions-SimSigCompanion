@@ -95,5 +95,10 @@
 	"simsiggamebuilder-map-legend-chain": "In a chain",
 	"simsiggamebuilder-map-legend-standalone": "Owned, no chain partner",
 	"simsiggamebuilder-map-legend-unhostable": "Owned, no host available",
-	"simsiggamebuilder-map-legend-unowned": "Not owned by anyone selected"
+	"simsiggamebuilder-map-legend-unowned": "Not owned by anyone selected",
+	"log-name-simsig": "SimSig simulations log",
+	"log-description-simsig": "Changes people have made to the simulations they own on [[Special:MySimSig|My SimSig]].",
+	"logentry-simsig-add": "$1 {{GENDER:$2|added}} simulations they own: $4",
+	"logentry-simsig-remove": "$1 {{GENDER:$2|removed}} simulations they own: $4",
+	"logentry-simsig-change": "$1 {{GENDER:$2|changed}} the simulations they own. Added: $4. Removed: $5."
 }
